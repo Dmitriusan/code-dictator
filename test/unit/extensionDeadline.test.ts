@@ -39,13 +39,17 @@ vi.mock('../../src/recorder/RecorderManager', () => ({
 }));
 
 vi.mock('../../src/providers/ProviderFactory', () => ({
-  createProvider: () => ({
-    name: 'Fake STT',
-    id: 'fake',
-    transcribe: (audio: Buffer, options: { signal?: AbortSignal }) => mocks.transcribe(audio, options),
-    validateConfig: async () => true,
-    estimateCost: () => 0,
-  }),
+  // The test that was running when the provider was made gets its requests, even ones sent after that test ended
+  createProvider: () => {
+    const transcribe = mocks.transcribe;
+    return {
+      name: 'Fake STT',
+      id: 'fake',
+      transcribe: (audio: Buffer, options: { signal?: AbortSignal }) => transcribe(audio, options),
+      validateConfig: async () => true,
+      estimateCost: () => 0,
+    };
+  },
 }));
 
 /** One second of a 440 Hz tone as 16-bit mono 16 kHz WAV — passes the silence guard. */
@@ -74,6 +78,12 @@ function speechWav(): Buffer {
 /** The deadline for one second of audio: 60 s, and 3 s per second of audio. */
 const ONE_SECOND_DEADLINE_MS = 63_000;
 
+/** Real milliseconds: the fake timers replace performance.now too. */
+const realNow = performance.now.bind(performance);
+
+/** How long real file reads and writes may take on a busy CI runner. */
+const REAL_IO_MS = 5_000;
+
 describe('a speech-to-text request', () => {
   let storageRoot: string;
   let failedDir: string;
@@ -99,9 +109,12 @@ describe('a speech-to-text request', () => {
   /**
    * Until the request is out, without moving the fake clock (vi.waitFor would,
    * and the deadline counts from the request): nothing before it waits on a timer.
+   * A file transcription reads the file first, which takes real time, so the
+   * wait goes by the real clock rather than by a number of turns.
    */
   async function requestSent(): Promise<void> {
-    for (let i = 0; i < 100 && requests.length === 0; i++) {
+    const giveUpAt = realNow() + REAL_IO_MS;
+    while (requests.length === 0 && realNow() < giveUpAt) {
       await vi.advanceTimersByTimeAsync(0);
     }
     expect(requests).toHaveLength(1);
@@ -133,11 +146,12 @@ describe('a speech-to-text request', () => {
     failedDir = path.join(storageRoot, 'failed-recordings');
     mocks.isRecording = false;
     mocks.stopRecording = async () => ({ buffer: speechWav(), mimeType: 'audio/wav', durationMs: 1000 });
-    requests = [];
+    const ours: typeof requests = [];
+    requests = ours;
     // Like fetch: the request fails with an AbortError once its signal is aborted
     mocks.transcribe = (audio, options) => new Promise((resolve, reject) => {
       options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true });
-      requests.push({ audio, signal: options.signal, answer: (text) => resolve({ text, language: 'en' }) });
+      ours.push({ audio, signal: options.signal, answer: (text) => resolve({ text, language: 'en' }) });
     });
 
     vscode = (await import('vscode')) as unknown as VscodeMock;
@@ -174,10 +188,11 @@ describe('a speech-to-text request', () => {
     await vi.advanceTimersByTimeAsync(1);
 
     expect(requests[0].signal?.aborted).toBe(true);
-    await vi.waitFor(() => expect(savedFiles()).toHaveLength(1));
-    expect(errors()).toEqual([
+    // The error comes once the recording is on disk
+    await vi.waitFor(() => expect(errors()).toEqual([
       'Code Dictator: Transcription failed — Fake STT did not answer within 63 s. Your recording is saved: press Retry, or run "Code Dictator: Retry Failed Transcription" later.',
-    ]);
+    ]), { timeout: REAL_IO_MS });
+    expect(savedFiles()).toHaveLength(1);
     expect(vi.mocked(vscode.window.showErrorMessage).mock.calls[0][1]).toBe('Retry');
     await vi.waitFor(() => expect(contextValue('isProcessing')).toBe(false));
     expect(inserted()).toEqual([]);
