@@ -1,6 +1,6 @@
 {
   "name": "code-dictator",
-  "displayName": "Code Dictator",
+  "displayName": "Code Dictator: Voice Dictation for AI Coding",
   "description": "Voice dictation for Claude Code, Copilot, Cline, or any AI chat in VS Code — 90+ languages, powered by ElevenLabs. Press Alt+D, talk, paste.",
   "version": "1.1.32",
   "publisher": "irrationalways",
