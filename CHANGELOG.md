@@ -4,6 +4,13 @@ All notable changes to Code Dictator will be documented in this file.
 
 ## [Unreleased]
 
+## [1.1.33] - 2026-12-23
+
+### Changed
+- **The Marketplace name now says what the extension does: "Code Dictator: Voice Dictation for AI Coding".** The extension itself is the same as 1.1.32: the same code, settings and shortcuts.
+- This changelog lists every change under the version that brought it. Everything since 1.1.14 used to stand under "Unreleased".
+- Development dependencies refreshed (security advisories in build and test tools). The extension has no runtime dependencies.
+
 ## [1.1.32] - 2026-12-04
 
 1.1.31 was tagged but never reached the Marketplace, so its fixes arrived with this version.
