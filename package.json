@@ -582,15 +582,15 @@
     "vscode:prepublish": "npm run build"
   },
   "devDependencies": {
-    "@types/node": "^25.9.5",
+    "@types/node": "^26.6.12",
     "@types/vscode": "^1.85.0",
-    "@typescript-eslint/eslint-plugin": "^8.65.0",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
     "@typescript-eslint/parser": "^8.65.0",
-    "@vscode/test-electron": "^3.1.0",
-    "@vscode/vsce": "^3.9.2",
-    "esbuild": "^0.28.1",
-    "eslint": "^10.8.0",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.10"
+    "@vscode/test-electron": "^4.0.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
